@@ -12,6 +12,7 @@ import { coreNeedsThreads, coreOptionsMarkup, normalizePlayCore, romFileTags } f
 import { resolveCoverUrls, romFilenameFromUrl } from '../lib/covers'
 import { coverResourceLinks } from '../lib/coverResources'
 import { coverMarkup, escapeAttr, escapeHtml, hydrateCovers } from '../lib/dom'
+import { routeEnterClass } from '../lib/motion'
 import { hrefFor, navigate } from '../lib/router'
 import { launchGame } from '../lib/play'
 import { getLocalRomFiles, hasLocalHandle } from '../lib/localLibrary'
@@ -79,7 +80,7 @@ export async function renderGameDetail(root: HTMLElement, gameId: string): Promi
   if (!game && catalogExtrasPending()) {
     // A shared link opened before the library finished loading: wait, the shelf re-renders when it does.
     root.innerHTML = `
-      <section class="ro-view">
+      <section class="ro-view${routeEnterClass()}">
         <div class="ro-empty" role="status">
           <p class="ro-empty__title">Loading your library…</p>
           <p class="ro-empty__body">One moment.</p>
@@ -91,7 +92,7 @@ export async function renderGameDetail(root: HTMLElement, gameId: string): Promi
 
   if (!game) {
     root.innerHTML = `
-      <section class="ro-view">
+      <section class="ro-view${routeEnterClass()}">
         <div class="ro-empty">
           <p class="ro-empty__title">Game not found</p>
           <p class="ro-empty__body">That title isn’t on this shelf anymore.</p>
@@ -340,7 +341,7 @@ export async function renderGameDetail(root: HTMLElement, gameId: string): Promi
       : hrefFor('/library')
     const showMenu = menuOpen && !editing
     root.innerHTML = `
-      <section class="ro-view ro-detail">
+      <section class="ro-view ro-detail${routeEnterClass()}">
         <div class="ro-detail__cover">
           ${coverMarkup(game.title, platformAccentVar(platform?.accent ?? 'sega'), cover, platform?.shortName ?? game.platform)}
         </div>

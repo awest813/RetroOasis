@@ -1,4 +1,5 @@
 import { escapeHtml } from '../lib/dom'
+import { routeEnterClass } from '../lib/motion'
 import { hrefFor } from '../lib/router'
 import { formatBytes } from '../lib/uploadedLibrary'
 import { decodeBackup, deleteSave, encodeBackup, listSaves, MAX_BACKUP_BYTES, restoreBackup, type SaveBackup, type SaveEntry, type SaveKind } from '../lib/saves'
@@ -30,7 +31,7 @@ export async function renderSaves(root: HTMLElement): Promise<void> {
   let searchAnnounce = 0
   registerViewCleanup(() => { active = false; window.clearTimeout(searchAnnounce); cleanupFocus?.() })
   root.innerHTML = `
-    <section class="ro-view ro-saves">
+    <section class="ro-view ro-saves${routeEnterClass()}">
       <p class="ro-kicker"><a href="${hrefFor('/')}">Home</a><span aria-hidden="true"> / </span><a href="${hrefFor('/settings')}">Settings</a><span aria-hidden="true"> / </span>Local saves</p>
       <h1 class="ro-title">Local saves</h1>
       <p class="ro-lede">Back up and restore the saves stored in this browser. Close games in other tabs first, and remember that clearing browser data removes saves.</p>

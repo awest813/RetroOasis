@@ -22,6 +22,7 @@ import { queuePendingUploads } from './lib/pendingUploads'
 import { navigate } from './lib/router'
 import { installInputChrome } from './lib/input'
 import { mountWave, setWaveActive } from './lib/wave'
+import { armRouteEnter, disarmRouteEnter, routeEnterClass } from './lib/motion'
 import { disposeActiveView, registerViewCleanup } from './lib/viewLifecycle'
 import { bindGridFocus } from './lib/focus'
 import { disposeXmb, clearXmbSession, renderXmb } from './views/xmb'
@@ -243,6 +244,9 @@ async function renderRoute(route: Route): Promise<void> {
   if (freshVisit) {
     window.scrollTo(0, 0)
     if (route.name === 'settings' && arrivedByNewEntry()) forgetSettingsPosition()
+    armRouteEnter()
+  } else {
+    disarmRouteEnter()
   }
   lastRouteKey = routeKey
   syncNav(route)
@@ -291,7 +295,7 @@ async function renderRoute(route: Route): Promise<void> {
     default:
       main.focus({ preventScroll: true })
       main.innerHTML = `
-        <section class="ro-view">
+        <section class="ro-view${routeEnterClass()}">
           <div class="ro-empty">
             <p class="ro-empty__title">Lost in the oasis</p>
             <p class="ro-empty__body">That route isn’t on the shelf. Head home or browse the library.</p>

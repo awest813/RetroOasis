@@ -30,12 +30,27 @@
   }
 }
 
-.ro-view {
+/* Only a newly opened page. Redraws (search, a setting, the catalog) stay put. */
+.ro-view--enter {
   animation: ro-fade-up 280ms ease both;
 }
 
+.ro-results--swap {
+  animation: ro-results-in 160ms ease;
+}
+
+@keyframes ro-results-in {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ro-view,
+  .ro-view--enter,
+  .ro-results--swap,
   .ro-cover,
   .ro-btn,
   .ro-loading__bar::after,

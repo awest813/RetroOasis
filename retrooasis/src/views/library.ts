@@ -14,6 +14,7 @@ import { resolveCoverUrls, romFilenameFromUrl } from '../lib/covers'
 import { coverMarkup, escapeAttr, escapeHtml, hydrateCovers } from '../lib/dom'
 import { achievementBadge, achievementBadgeTitle } from '../lib/raModel'
 import { bindGridFocus } from '../lib/focus'
+import { routeEnterClass, smoothScroll } from '../lib/motion'
 import { getInputModality } from '../lib/inputModality'
 import { hrefFor, type VirtualCollection } from '../lib/router'
 import { getFavorites, getLibretroCovers, getRecents } from '../lib/store'
@@ -99,7 +100,7 @@ export async function renderLibrary(
   // Unknown platform deep-link: dedicated empty screen, not an empty shelf.
   if (sel.kind === 'platform' && !findPlatform(catalog, sel.id)) {
     root.innerHTML = `
-      <section class="ro-view">
+      <section class="ro-view${routeEnterClass()}">
         <div class="ro-empty">
           <p class="ro-empty__title">System not found</p>
           <p class="ro-empty__body">That platform isn’t in your catalog.</p>
@@ -218,9 +219,46 @@ export async function renderLibrary(
     const body = `<div class="ro-grid" data-ro-grid>${games
       .map((g) => gameTile(g, platformById.get(g.platform), useLibretro, twins.has(twinKey(g)) ? romFileTags(g.romFilename) : ''))
       .join('')}</div>`
+    const resultsMarkup = games.length ? body : query ? searchEmptyState(queryRaw) : emptyState(sel)
+    const resetSearch = () => {
+      query = ''
+      queryRaw = ''
+      paint({ restoreSearch: true })
+    }
+    const resultsHost = root.querySelector<HTMLElement>('[data-ro-results]')
+    const keptInput = root.querySelector<HTMLInputElement>('#ro-q')
+    // Typing should update the grid, not rebuild the search box (that dismisses the phone keyboard).
+    const shellReady = Boolean(opts.restoreSearch && resultsHost && keptInput)
 
-    root.innerHTML = `
-      <section class="ro-view ro-library">
+    if (shellReady && resultsHost && keptInput) {
+      if (keptInput.value !== queryRaw) keptInput.value = queryRaw
+      const lede = root.querySelector('.ro-lede')
+      if (lede) lede.textContent = countLabel
+      const status = root.querySelector('#ro-search-status')
+      if (status) status.textContent = `${games.length} result${games.length === 1 ? '' : 's'}`
+      const head = root.querySelector('.ro-section-head > div')
+      const cue = head?.querySelector('.ro-gallery__cue')
+      if (sampleCue && !cue) head?.insertAdjacentHTML('beforeend', sampleCue)
+      if (!sampleCue && cue) cue.remove()
+      const searchBox = root.querySelector('.ro-librarybar__search')
+      const clearBtn = searchBox?.querySelector<HTMLButtonElement>('[data-ro-clear-search]')
+      if (queryRaw && searchBox && !clearBtn) {
+        searchBox.insertAdjacentHTML(
+          'beforeend',
+          `<button type="button" class="ro-librarybar__clear" data-ro-clear-search aria-label="Clear search" title="Clear search">×</button>`,
+        )
+        searchBox.querySelector('[data-ro-clear-search]')?.addEventListener('click', resetSearch)
+      }
+      if (!queryRaw && clearBtn) clearBtn.remove()
+      resultsHost.innerHTML = resultsMarkup
+      if (smoothScroll() === 'smooth') {
+        resultsHost.classList.remove('ro-results--swap')
+        void resultsHost.offsetWidth
+        resultsHost.classList.add('ro-results--swap')
+      }
+    } else {
+      root.innerHTML = `
+      <section class="ro-view ro-library${routeEnterClass()}">
         <div class="ro-gallery">
           ${onboard}
           <div class="ro-section-head">
@@ -244,37 +282,31 @@ export async function renderLibrary(
             </div>
             <span id="ro-search-status" class="ro-sr-only" role="status">${games.length} result${games.length === 1 ? '' : 's'}</span>
           </div>
-          ${games.length ? body : query ? searchEmptyState(queryRaw) : emptyState(sel)}
+          <div class="ro-gallery__results" data-ro-results>${resultsMarkup}</div>
         </div>
       </section>
     `
 
-    const input = root.querySelector<HTMLInputElement>('#ro-q')
-    input?.addEventListener('input', () => {
-      queryRaw = input.value
-      query = queryRaw.trim().toLowerCase()
-      window.clearTimeout(searchTimer)
-      searchTimer = window.setTimeout(() => {
-        paint({ restoreSearch: true })
-      }, DEBOUNCE_DELAY)
-    })
-    input?.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && queryRaw) {
-        event.preventDefault()
-        event.stopPropagation()
-        query = ''
-        queryRaw = ''
-        paint({ restoreSearch: true })
-      }
-    })
-
-    root.querySelectorAll('[data-ro-clear-search]').forEach((button) =>
-      button.addEventListener('click', () => {
-        query = ''
-        queryRaw = ''
-        paint({ restoreSearch: true })
-      }),
-    )
+      const freshInput = root.querySelector<HTMLInputElement>('#ro-q')
+      freshInput?.addEventListener('input', () => {
+        queryRaw = freshInput.value
+        query = queryRaw.trim().toLowerCase()
+        window.clearTimeout(searchTimer)
+        searchTimer = window.setTimeout(() => {
+          paint({ restoreSearch: true })
+        }, DEBOUNCE_DELAY)
+      })
+      freshInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && queryRaw) {
+          event.preventDefault()
+          event.stopPropagation()
+          resetSearch()
+        }
+      })
+      root.querySelectorAll('[data-ro-clear-search]').forEach((button) =>
+        button.addEventListener('click', resetSearch),
+      )
+    }
 
     hydrateCovers(root)
 
@@ -282,10 +314,13 @@ export async function renderLibrary(
     const chipRow = root.querySelector<HTMLElement>('.ro-chips')
     const activeChip = chipRow?.querySelector<HTMLElement>('.ro-chip.is-active')
     if (chipRow && activeChip && chipRow.scrollWidth > chipRow.clientWidth) {
-      chipRow.scrollLeft = Math.max(0, activeChip.offsetLeft - chipRow.offsetLeft - (chipRow.clientWidth - activeChip.offsetWidth) / 2)
+      const left = Math.max(0, activeChip.offsetLeft - chipRow.offsetLeft - (chipRow.clientWidth - activeChip.offsetWidth) / 2)
+      if (shellReady) chipRow.scrollLeft = left
+      else chipRow.scrollTo({ left, behavior: smoothScroll() })
     }
 
-    if (opts.restoreSearch && input) {
+    const input = root.querySelector<HTMLInputElement>('#ro-q')
+    if (opts.restoreSearch && input && document.activeElement !== input) {
       input.focus()
       const end = input.value.length
       input.setSelectionRange(end, end)
@@ -302,7 +337,7 @@ export async function renderLibrary(
       const tile = href ? [...(grid?.querySelectorAll<HTMLElement>('.ro-tile__link') ?? [])].find(link => link.getAttribute('href') === href) : null
       if (tile) {
         tile.focus({ preventScroll: true })
-        tile.scrollIntoView({ block: 'center' })
+        tile.scrollIntoView({ block: 'center', behavior: smoothScroll() })
       }
     }
     firstPaint = false
@@ -327,7 +362,7 @@ export async function renderLibrary(
     if (refocusChip) {
       refocusChip = false
       const chip = root.querySelector<HTMLElement>('.ro-chip.is-active')
-      if (chip) { chip.focus({ preventScroll: true }); chip.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
+      if (chip) { chip.focus({ preventScroll: true }); chip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: smoothScroll() }) }
     }
     cleanup = () => {
       window.clearTimeout(searchTimer)

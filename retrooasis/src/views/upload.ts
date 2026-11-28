@@ -15,6 +15,7 @@ import {
   readDescriptorTexts,
 } from '../lib/discSets'
 import { escapeHtml } from '../lib/dom'
+import { routeEnterClass } from '../lib/motion'
 import { icon } from '../lib/icons'
 import { takePendingUploads } from '../lib/pendingUploads'
 import { hrefFor, navigate } from '../lib/router'
@@ -110,7 +111,7 @@ function idleDropText(): { title: string; sub: string } {
 export function renderUpload(root: HTMLElement): void {
   const canPickFolder = supportsDirectoryPicker()
   root.innerHTML = `
-    <section class="ro-view ro-upload">
+    <section class="ro-view ro-upload${routeEnterClass()}">
       <header class="ro-upload__head">
         <p class="ro-kicker"><a href="${hrefFor('/')}">Home</a><span aria-hidden="true"> / </span>Add a ROM</p>
         <h1 class="ro-title">Add a ROM</h1>

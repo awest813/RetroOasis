@@ -18,6 +18,7 @@ import { bindXmbFocus } from '../lib/xmbFocus'
 import { xmbCategoryIcon, xmbPlatformIcon } from '../lib/xmbIcons'
 import { icon, isIconName } from '../lib/icons'
 import { getInputModality } from '../lib/inputModality'
+import { consumeRouteEnter } from '../lib/motion'
 import { sfxConfirm, sfxMove } from '../lib/sfx'
 
 type Cleanup = () => void
@@ -692,9 +693,11 @@ export async function renderXmb(root: HTMLElement): Promise<void> {
   }
 
   const paintInfo = (cat: XmbCategory, dir?: 'left' | 'right' | 'up' | 'down') => {
-    infoEl.classList.remove('ro-xmb__info--in', 'ro-xmb__info--from-left', 'ro-xmb__info--from-right')
+    const swap = dir === 'up' || dir === 'down'
+    infoEl.classList.remove('ro-xmb__info--in', 'ro-xmb__info--from-left', 'ro-xmb__info--from-right', 'ro-xmb__info--swap')
     if (dir === 'left') infoEl.classList.add('ro-xmb__info--from-left')
     if (dir === 'right') infoEl.classList.add('ro-xmb__info--from-right')
+    if (swap) infoEl.classList.add('ro-xmb__info--swap')
     infoEl.innerHTML = infoMarkup(cat, itemIndex)
     hydrateCovers(infoEl)
     void infoEl.offsetWidth
@@ -727,33 +730,56 @@ export async function renderXmb(root: HTMLElement): Promise<void> {
 
     window.clearTimeout(animTimer)
     window.clearTimeout(nudgeTimer)
-    if (opts?.animateRail && !reducedMotion) {
-      railInner.dataset.anim = ''
-      delete railInner.dataset.dir
-      void railInner.offsetWidth
-      railInner.dataset.anim = 'in'
-      if (opts.railDir) railInner.dataset.dir = opts.railDir
-      animTimer = window.setTimeout(() => {
-        if (railInner.dataset.anim === 'in') {
-          railInner.dataset.anim = ''
-          delete railInner.dataset.dir
-        }
-      }, 480)
+    const existingItems = railInner.querySelectorAll<HTMLElement>('.ro-xmb__item')
+    // Up/down keeps the same nodes so the column can slide. Rebuilding them paints the
+    // new highlight for one frame, then the shift catches up — that is the pop.
+    const retarget =
+      !opts?.animateRail && cat.items.length > 0 && existingItems.length === cat.items.length
+    if (retarget) {
+      existingItems.forEach((el, i) => {
+        const distance = i - itemIndex
+        const active = i === itemIndex
+        el.dataset.active = active ? 'true' : 'false'
+        el.dataset.distance = String(Math.min(4, Math.abs(distance)))
+        if (distance < 0) el.dataset.above = ''
+        else delete el.dataset.above
+        if (active) el.setAttribute('aria-current', 'true')
+        else el.removeAttribute('aria-current')
+      })
+      syncTransforms()
     } else {
-      railInner.dataset.anim = ''
-      delete railInner.dataset.dir
-    }
+      if (opts?.animateRail && !reducedMotion) {
+        railInner.dataset.anim = ''
+        delete railInner.dataset.dir
+        void railInner.offsetWidth
+        railInner.dataset.anim = 'in'
+        if (opts.railDir) railInner.dataset.dir = opts.railDir
+        animTimer = window.setTimeout(() => {
+          if (railInner.dataset.anim === 'in') {
+            railInner.dataset.anim = ''
+            delete railInner.dataset.dir
+          }
+        }, 480)
+      } else {
+        railInner.dataset.anim = ''
+        delete railInner.dataset.dir
+      }
 
-    railInner.innerHTML = railMarkup(cat, itemIndex)
-    hydrateCovers(railInner)
+      railInner.classList.add('ro-xmb__rail-inner--snap')
+      railInner.innerHTML = railMarkup(cat, itemIndex)
+      hydrateCovers(railInner)
+      syncTransforms()
+      void railInner.offsetWidth
+      railInner.classList.remove('ro-xmb__rail-inner--snap')
 
-    if (opts?.itemNudge && !reducedMotion) {
-      const active = railInner.querySelector<HTMLElement>('.ro-xmb__item[data-active="true"]')
-      if (active) {
-        active.dataset.nudge = opts.itemNudge
-        nudgeTimer = window.setTimeout(() => {
-          delete active.dataset.nudge
-        }, 280)
+      if (opts?.itemNudge && !reducedMotion) {
+        const active = railInner.querySelector<HTMLElement>('.ro-xmb__item[data-active="true"]')
+        if (active) {
+          active.dataset.nudge = opts.itemNudge
+          nudgeTimer = window.setTimeout(() => {
+            delete active.dataset.nudge
+          }, 280)
+        }
       }
     }
 
@@ -968,7 +994,7 @@ export async function renderXmb(root: HTMLElement): Promise<void> {
   })
   syncHintCopy()
 
-  if (!reducedMotion) {
+  if (consumeRouteEnter()) {
     shell.dataset.enter = '1'
     enterTimer = window.setTimeout(() => {
       delete shell.dataset.enter

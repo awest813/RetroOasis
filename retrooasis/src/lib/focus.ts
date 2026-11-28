@@ -1,6 +1,8 @@
 /** Keyboard + gamepad focus for grids and settings-style rows. */
 
 import { bindMenuPad } from './gamepad'
+import { getInputModality } from './inputModality'
+import { smoothScroll } from './motion'
 import { sfxConfirm, sfxMove } from './sfx'
 
 type Cleanup = () => void
@@ -19,7 +21,9 @@ function focusables(root: HTMLElement): HTMLElement[] {
 function focusTarget(el: HTMLElement | null | undefined): void {
   if (!el) return
   el.focus({ preventScroll: true })
-  el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  // A held stick repeats every 110ms. Queued smooth scrolls would lag behind the highlight.
+  const behavior: ScrollBehavior = getInputModality() === 'key' ? smoothScroll() : 'auto'
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior })
 }
 
 /** Where the first press lands when nothing on the page is selected yet. */

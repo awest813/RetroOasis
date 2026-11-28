@@ -13,6 +13,7 @@ import {
 } from '../lib/localLibrary'
 import { getPwaInstallState, promptPwaInstall, syncThemeColor } from '../lib/pwa'
 import { clearAllOverrides, exportOverridesJson } from '../lib/overrides'
+import { routeEnterClass, smoothScroll } from '../lib/motion'
 import { hrefFor } from '../lib/router'
 import {
   applyStoredCrt,
@@ -248,7 +249,7 @@ export async function renderSettings(root: HTMLElement, section?: string): Promi
   pendingLanFocus = restoreId === 'lan-host' || restoreId === 'lan-join'
 
   root.innerHTML = `
-    <section class="ro-view ro-settings-page">
+    <section class="ro-view ro-settings-page${routeEnterClass()}">
       <header class="ro-settings-page__head">
         <p class="ro-kicker"><a href="${hrefFor('/')}">Home</a><span aria-hidden="true"> / </span>Settings</p>
         <h1 class="ro-title">Settings</h1>
@@ -777,7 +778,7 @@ export async function renderSettings(root: HTMLElement, section?: string): Promi
       // section tab then, so keyboard focus isn't dropped on the way.
       const target = pressed ?? first ?? button
       target.focus({ preventScroll: true })
-      heading?.scrollIntoView({ block: 'start' })
+      heading?.scrollIntoView({ block: 'start', behavior: smoothScroll() })
     })
   })
   markCurrentSection()
@@ -1277,12 +1278,12 @@ export async function renderSettings(root: HTMLElement, section?: string): Promi
     } else if (restore) {
       restore.focus({ preventScroll: true })
       if (jumpToAchievements) {
-        root.querySelector('#ro-set-achievements')?.scrollIntoView({ block: 'start' })
+        root.querySelector('#ro-set-achievements')?.scrollIntoView({ block: 'start', behavior: smoothScroll() })
       } else if (restoreScroll != null) {
         window.scrollTo(0, restoreScroll)
         rememberScroll(restoreScroll)
       } else {
-        restore.closest('[data-ro-focus-row]')?.scrollIntoView({ block: 'nearest' })
+        restore.closest('[data-ro-focus-row]')?.scrollIntoView({ block: 'nearest', behavior: smoothScroll() })
       }
       if (restore.dataset.focusId) rememberFocus(restore.dataset.focusId)
     } else if (restoreScroll != null) {
