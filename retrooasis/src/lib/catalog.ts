@@ -161,15 +161,16 @@ export async function clearUploadedCatalog(): Promise<void> {
   emitCatalogChange()
 }
 
-export async function initCatalogExtras(): Promise<void> {
+/** True when hosted games, saved ROMs, or a linked folder arrived. An empty result is not a change. */
+export async function initCatalogExtras(): Promise<boolean> {
   try {
-    await readCatalogExtras()
+    return await readCatalogExtras()
   } finally {
     extrasPending = false
   }
 }
 
-async function readCatalogExtras(): Promise<void> {
+async function readCatalogExtras(): Promise<boolean> {
   try {
     hostedGames = await loadHostedManifest()
   } catch {
@@ -192,11 +193,13 @@ async function readCatalogExtras(): Promise<void> {
     localGames = []
     localMeta = null
   }
+
+  return hostedGames.length > 0 || uploadedGames.length > 0 || localGames.length > 0 || localMeta != null
 }
 
 /** @deprecated use initCatalogExtras */
 export async function initLocalCatalog(): Promise<void> {
-  return initCatalogExtras()
+  await initCatalogExtras()
 }
 
 export async function unlinkLocalCatalog(): Promise<void> {

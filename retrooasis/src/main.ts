@@ -402,6 +402,11 @@ onCatalogChange(() => {
 
 startRouter()
 
-void initCatalogExtras().finally(() => {
-  void render(getRoute())
+void initCatalogExtras().then((changed) => {
+  const route = getRoute()
+  // Home, settings and a game that already painted don't depend on an empty extras
+  // read. Rebuilding them throws away the first frame and plays the entrance again.
+  const shelf = route.name === 'library' || route.name === 'platform' || route.name === 'collection' || route.name === 'tag'
+  const waitingOnGame = route.name === 'game' && Boolean(main.querySelector('.ro-empty[role="status"]'))
+  if (changed || shelf || waitingOnGame) void render(route)
 })

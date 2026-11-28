@@ -811,6 +811,9 @@ select.ro-input {
 .ro-tile {
   width: 100%;
   position: relative;
+  /* Off-screen covers (blurred backdrops included) skip layout and paint until scrolled near. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 18rem;
 }
 
 .ro-tile__link {
