@@ -61,10 +61,10 @@
 
       /* Phones held upright draw the game from the top (the on-screen pad sits below it),
          so the game starts under the bar instead of behind it. */
-      @media (orientation: portrait) and (pointer: coarse) {
+      @media (orientation: portrait) and (max-width: 700px) {
         #display {
           box-sizing: border-box;
-          padding-top: calc(max(0.55rem, env(safe-area-inset-top, 0px)) + 2.9rem);
+          padding-top: calc(max(0.55rem, env(safe-area-inset-top, 0px)) + 3.5rem);
         }
       }
 
@@ -194,7 +194,7 @@
          columns, the game menu button joins it, and the columns drop a little for shoulder room. */
       @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
         #display .ejs_virtualGamepad_parent {
-          bottom: 50px;
+          bottom: calc(50px + env(safe-area-inset-bottom, 0px));
         }
         #display .ejs_virtualGamepad_left,
         #display .ejs_virtualGamepad_right {
@@ -213,7 +213,25 @@
         }
       }
 
-      /* Touch screens (phones, tablets, Chromebooks): a 44px hit area around Exit without a taller bar. */
+      /* Phones and short landscape: the bar buttons themselves are thumb-sized.
+         Shoulder pills stay 31px tall; the extra hit area reaches past them. */
+      @media (max-width: 700px), (max-height: 500px) and (max-width: 1000px) {
+        .ro-play-bar a,
+        .ro-play-bar button,
+        .ro-play-error a,
+        .ro-play-error button {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+          min-height: 44px;
+          padding-inline: 0.85rem;
+        }
+      }
+      #display .ejs_virtualGamepad_block::after {
+        inset: -8px -10px;
+      }
       @media (pointer: coarse), (any-pointer: coarse) {
         .ro-play-bar a,
         .ro-play-bar button { position: relative; }

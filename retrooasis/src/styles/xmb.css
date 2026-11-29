@@ -1379,6 +1379,7 @@ html[data-input='pad'] .ro-xmb__cat[data-active='true'] .ro-xmb__cat-icon {
     margin: 0;
     overflow-x: auto;
     overflow-y: hidden;
+    touch-action: pan-x;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     -webkit-mask-image: none;
@@ -1485,7 +1486,18 @@ html[data-input='pad'] .ro-xmb__cat[data-active='true'] .ro-xmb__cat-icon {
     margin: 0.5rem max(var(--ro-space), env(safe-area-inset-left, 0px)) 0;
   }
 
+}
+
+/* A tall phone or tablet still shows the text links on Home. A short landscape
+   phone uses the menu button instead, so those links stay closed until it is tapped. */
+@media (max-width: 900px) and (min-height: 501px) {
   .ro-shell--xmb .ro-nav {
+    display: flex;
+  }
+}
+
+@media (max-width: 1000px) and (max-height: 500px) {
+  .ro-shell--xmb .ro-nav[data-open='true'] {
     display: flex;
   }
 }
